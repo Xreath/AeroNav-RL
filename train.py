@@ -8,6 +8,7 @@ from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
 from stable_baselines3.common.monitor import Monitor
 
 import envs  # Ensure environment is registered
+from curriculum import CurriculumCallback
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO Agent for AeroNav-RL")
@@ -57,6 +58,13 @@ def main():
         render=False,
     )
 
+    callbacks = [checkpoint_callback, eval_callback]
+
+    # Optional obstacle-count curriculum (train env only — eval env always
+    # runs the full task)
+    if "curriculum" in train_config:
+        callbacks.append(CurriculumCallback(train_config["curriculum"], verbose=1))
+
     # Initialize Model
     model = PPO(
         policy=ppo_config["policy"],
@@ -73,13 +81,14 @@ def main():
         max_grad_norm=ppo_config["max_grad_norm"],
         verbose=ppo_config["verbose"],
         tensorboard_log=train_config["log_dir"],
+        seed=train_config.get("seed"),
     )
 
     print("Starting Training...")
     # Train
     model.learn(
         total_timesteps=train_config["total_timesteps"],
-        callback=[checkpoint_callback, eval_callback],
+        callback=callbacks,
         tb_log_name="PPO"
     )
 

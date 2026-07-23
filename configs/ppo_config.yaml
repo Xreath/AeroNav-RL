@@ -15,6 +15,13 @@ env:
   num_obstacles: 5
   obstacle_min_radius: 3.0
   obstacle_max_radius: 8.0
+  # Reward shaping — max proximity penalty (0.5 * 5 = 2.5) intentionally
+  # exceeds max per-step progress reward (4.0 * 5.0 * 0.1 = 2.0) so that
+  # skimming obstacles at full speed is net-negative.
+  progress_reward_scale: 4.0
+  proximity_penalty_scale: 0.5
+  proximity_threshold: 5.0
+  step_penalty: 0.1
 
 ppo:
   policy: "MlpPolicy"
@@ -31,9 +38,18 @@ ppo:
   verbose: 1
 
 training:
-  total_timesteps: 300000
-  save_freq: 50000
-  eval_freq: 10000
+  total_timesteps: 3000000
+  save_freq: 500000
+  eval_freq: 25000
   n_eval_episodes: 20
+  seed: 42
   model_dir: "models"
   log_dir: "tb_logs"
+  # Obstacle-count curriculum on the train env (eval env always uses the
+  # full num_obstacles above): learn goal-seeking first, then ramp up.
+  curriculum:
+    0: 0
+    300000: 2
+    800000: 3
+    1400000: 4
+    2000000: 5

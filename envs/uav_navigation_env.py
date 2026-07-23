@@ -31,6 +31,10 @@ class UAVNavigationEnv(gym.Env):
         num_obstacles: int = 5,
         obstacle_min_radius: float = 3.0,
         obstacle_max_radius: float = 8.0,
+        progress_reward_scale: float = 4.0,
+        proximity_penalty_scale: float = 0.5,
+        proximity_threshold: float = 5.0,
+        step_penalty: float = 0.1,
         render_mode: Optional[str] = None,
     ):
         super().__init__()
@@ -48,6 +52,10 @@ class UAVNavigationEnv(gym.Env):
         self.num_obstacles = num_obstacles
         self.obstacle_min_radius = obstacle_min_radius
         self.obstacle_max_radius = obstacle_max_radius
+        self.progress_reward_scale = progress_reward_scale
+        self.proximity_penalty_scale = proximity_penalty_scale
+        self.proximity_threshold = proximity_threshold
+        self.step_penalty = step_penalty
         self.render_mode = render_mode
 
         # Continuous Action Space: 2D acceleration [ax, ay] in range [-1, 1]
@@ -152,15 +160,15 @@ class UAVNavigationEnv(gym.Env):
 
         # Shaping: progress reward for moving closer to target
         dist_change = self.prev_dist_to_target - dist_to_target
-        reward = dist_change * 5.0
+        reward = dist_change * self.progress_reward_scale
 
         # Step penalty to encourage speed
-        reward -= 0.1
+        reward -= self.step_penalty
 
         # Safety proximity penalty if close to obstacles
         min_obstacle_dist = self._get_min_obstacle_dist()
-        if min_obstacle_dist < 5.0:
-            reward -= (5.0 - min_obstacle_dist) * 0.2
+        if min_obstacle_dist < self.proximity_threshold:
+            reward -= (self.proximity_threshold - min_obstacle_dist) * self.proximity_penalty_scale
 
         return float(reward)
 
