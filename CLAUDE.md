@@ -4,8 +4,8 @@
 
 Milestones 1–3 + 5 complete; Milestone 4 in progress. Custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions, reward weights as constructor params), obstacle-count curriculum (`curriculum.py`, eval env always full task), README with results/plots/demo GIF. Tests: `python -m pytest tests/` from repo root (`import envs` needs cwd on path).
 **Target (literature-based): ≥90% success, ≤5% collision** — comparable LiDAR/PPO navigation papers report 90–94%.
-Progress (100-ep evals of each iteration's final model): baseline 300k = 47% / 31% / 22% → reward rebalance + curriculum (3M) = 61% / 28% / 11% → **+ net_arch 256×256 + ent_coef 0.01 (4M) = 85% success / 10% collision / 5% timeout** — promoted to `configs/ppo_config.yaml`; models in `models/` (gitignored). Eval curve touches 90–95% on 20-ep samples.
-**Next (to close the last ~5 points, dominated by collisions):** more LiDAR rays or frame stacking, RecurrentPPO for memory, SAC comparison.
+Progress (100-ep evals): baseline 47% → reward rebalance + curriculum (3M) 61% → 256×256 + ent 0.01 (4M) 85% → **champion: 8M run best ckpt = 86% / 8% collision / 6% timeout** (`models/best_model.zip`, config at 8M steps). Recipe is **saturated at ~85–86%**: 24-ray ablation 61%, RecurrentPPO 79% (~8× slower), ×2 budget +1 point — all logged in `docs/experiment_notes.md`.
+**Next (last ~5 points are collisions on hard layouts):** safety layer / action shielding (literature: ~99% with vs ~82% without), vectorized envs + lr decay, SAC comparison.
 
 ## Commands (intended interface)
 

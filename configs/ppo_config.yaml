@@ -40,7 +40,7 @@ ppo:
   verbose: 1
 
 training:
-  total_timesteps: 4000000
+  total_timesteps: 8000000
   save_freq: 1000000
   eval_freq: 25000
   n_eval_episodes: 20

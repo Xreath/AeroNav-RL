@@ -22,6 +22,7 @@ full 5-obstacle task. Target (literature-based): ≥90% success, ≤5% collision
 | 3. Capacity + exploration | net_arch 256×256, ent_coef 0.01, compressed curriculum, 4M steps | **85%** | **10%** | 5% |
 | A. 24 LiDAR rays | num_lidar_rays 12→24 (obs 16→28 dims), otherwise = run 3 | 61% | 17% | 22% |
 | B. RecurrentPPO | MlpLstmPolicy (LSTM memory), 12 rays, 3M steps | 79% | 18% | 3% |
+| 4. ×2 budget | run 3 recipe, 8M steps (6.6M at full difficulty); best ckpt | **86%** | **8%** | 6% |
 
 **Negative result (run A):** doubling LiDAR resolution *hurt* (85% → 61%)
 within the same 4M-step budget. The eval curve was still slowly rising at
@@ -37,3 +38,13 @@ nearly doubled (18% vs 10%) — the recurrent policy commits to motion but
 not more safely. The task appears sufficiently Markovian with LiDAR +
 target vector; memory adds optimization cost without an information gain.
 At equal wall-clock, feedforward PPO wins decisively.
+
+**Saturation (run 4):** doubling the budget moved success only 85% → 86%
+(n=100, within sampling noise; SE ≈ 3.5%). The eval curve oscillates
+60–100% per 20-episode sample from ~2M steps onward without converging
+above 90%. Together with runs A and B this bounds the failure mode: not
+perception, not memory, not compute — the residual ~8% collisions happen
+on hard layouts (obstacle clusters on the start–target line), and reward
+shaping alone does not eliminate them. Next structural lever: a safety
+layer / action shielding (literature reports ~99% with shielding vs ~82%
+without).

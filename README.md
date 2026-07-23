@@ -58,7 +58,7 @@ python train.py --config configs/ppo_config.yaml
 python evaluate.py --model models/best_model.zip --episodes 100
 
 # Render a demo episode to GIF/MP4
-python render_demo.py --model models/ppo_aeronav_final.zip --seed 6 --output results/demos/demo.gif
+python render_demo.py --model models/best_model.zip --seed 2 --output results/demos/demo.gif
 
 # Run environment tests (from repo root)
 python -m pytest tests/
@@ -69,7 +69,7 @@ tensorboard --logdir tb_logs
 
 ## Training Setup
 
-PPO (`MlpPolicy`, **256×256 network**, entropy bonus 0.01) — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 4M timesteps with an **obstacle-count curriculum**: the training env starts with 0 obstacles (pure goal-seeking) and ramps to the full 5 on a timestep schedule (0 → 2 → 3 → 4 → 5 at 0 / 200k / 500k / 900k / 1.4M steps, leaving 2.6M steps at full difficulty). The eval env always runs the full 5-obstacle task, so the evaluation curve measures true task performance throughout. An `EvalCallback` evaluates 20 episodes every 25k steps. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
+PPO (`MlpPolicy`, **256×256 network**, entropy bonus 0.01) — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 8M timesteps with an **obstacle-count curriculum**: the training env starts with 0 obstacles (pure goal-seeking) and ramps to the full 5 on a timestep schedule (0 → 2 → 3 → 4 → 5 at 0 / 200k / 500k / 900k / 1.4M steps, leaving 6.6M steps at full difficulty). The eval env always runs the full 5-obstacle task, so the evaluation curve measures true task performance throughout. An `EvalCallback` evaluates 20 episodes every 25k steps. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
 
 The capacity and exploration settings matter on this task: with the default 64×64 network and no entropy bonus, success plateaus around 60%; the 256×256 network with `ent_coef = 0.01` reaches 85% under the same reward and curriculum.
 
@@ -79,15 +79,17 @@ The capacity and exploration settings matter on this task: with the default 64×
 
 *Dotted vertical lines mark curriculum stage changes (train-env obstacle count). Evaluation always runs the full 5-obstacle task.*
 
-Each iteration's final model, evaluated over **100 randomized episodes**:
+Each iteration's best deliverable, evaluated over **100 randomized episodes**:
 
-| Metric | Baseline (300k, old reward, 64×64) | + reward rebalance + curriculum (3M) | + 256×256 net + entropy 0.01 (4M) | Target |
-|---|---|---|---|---|
-| Success rate | 47% | 61% | **85%** | ≥ 90% |
-| Collision rate | 31% | 28% | **10%** | ≤ 5% |
-| Timeout rate | 22% | 11% | **5%** | — |
-| Avg. episode length | 191 steps | 147 steps | 136 steps | — |
-| Avg. episode reward | — | 145.9 ± 140.6 | **221.8 ± 114.4** | — |
+| Metric | Baseline (300k, old reward, 64×64) | + reward rebalance + curriculum (3M) | + 256×256 net + entropy 0.01 (4M) | + ×2 budget (8M, best ckpt) | Target |
+|---|---|---|---|---|---|
+| Success rate | 47% | 61% | 85% | **86%** | ≥ 90% |
+| Collision rate | 31% | 28% | 10% | **8%** | ≤ 5% |
+| Timeout rate | 22% | 11% | 5% | 6% | — |
+| Avg. episode length | 191 steps | 147 steps | 136 steps | 140 steps | — |
+| Avg. episode reward | — | 145.9 ± 140.6 | 221.8 ± 114.4 | **226.7 ± 110.0** | — |
+
+Two ablations of the champion recipe were also run and *lost* (full write-ups in [`docs/experiment_notes.md`](docs/experiment_notes.md)): doubling LiDAR to 24 rays dropped success to 61% at equal compute (larger observations slow learning), and RecurrentPPO reached 79% while training ~8× slower per step (the task is Markovian enough that memory buys no information).
 
 ### Target: why ≥ 90%?
 
@@ -95,13 +97,15 @@ Published results for comparable LiDAR/PPO-based navigation tasks consistently l
 
 ### Analysis of the gap
 
-Three iterations closed most of the distance to the literature bar (47% → 61% → 85%), and each step confirmed a diagnosis: reward rebalancing + curriculum fixed the skimming incentive and halved timeouts; the larger network + entropy bonus broke the ~60% capacity/exploration plateau. The evaluation curve now repeatedly touches 90–95% on 20-episode samples.
+Three iterations closed most of the distance to the literature bar (47% → 61% → 85%): reward rebalancing + curriculum fixed the skimming incentive and halved timeouts; the larger network + entropy bonus broke the ~60% capacity/exploration plateau.
 
-The remaining ~5-point gap is dominated by the **10% collision rate**:
+The recipe then **saturated at ~85–86%**. Three follow-up experiments bounded the problem:
 
-1. **Perception limits** — 12 rays at range 30 leave ~30° angular gaps; small obstacles can slip between rays at speed. More rays or frame-stacking is the next lever.
-2. **Reactive control** — the memoryless policy cannot remember an obstacle it has turned away from; a recurrent policy or observation history would help in cluttered layouts.
-3. **Hard layouts** — a few randomized scenes place obstacle clusters directly on the start–target line, where the safe detour is long and the policy sometimes cuts it short.
+1. **Not perception** — doubling LiDAR resolution (24 rays) *hurt* at equal compute (61%).
+2. **Not memory** — RecurrentPPO trailed the feedforward policy (79%) at ~8× the cost per step.
+3. **Not budget** — doubling training to 8M steps moved success only 85% → 86% (within sampling noise); the curve oscillates between 60% and 100% per 20-episode sample without converging above 90%.
+
+The remaining gap is dominated by the **8% collision rate** on hard randomized layouts where obstacle clusters sit on the start–target line. Literature points to the most promising fix: safety-layer / action-shielding approaches (e.g. control-barrier-style filters) report ~99% success where unshielded baselines reach ~82% — reward shaping alone appears insufficient for the last few points.
 
 ## Limitations
 
@@ -112,8 +116,8 @@ The remaining ~5-point gap is dominated by the **10% collision rate**:
 
 ## Future Work
 
-- More LiDAR rays / frame stacking to close the remaining collision gap.
-- Recurrent policy (RecurrentPPO) for memory in cluttered layouts.
+- Safety layer / action shielding (clip actions that steer into near obstacles) — the literature's strongest lever for the last few points of success.
+- Vectorized envs + learning-rate decay to stabilize late training.
 - PPO vs. SAC comparison.
 - Sensor noise and domain randomization for robustness.
 - Longer term: AirSim integration, multi-agent scenarios, Jetson inference demo.
