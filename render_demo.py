@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--model", type=str, required=True, help="Path to the trained model (.zip)")
     parser.add_argument("--config", type=str, default="configs/ppo_config.yaml", help="Path to config file")
     parser.add_argument("--output", type=str, default="results/demos/demo.mp4", help="Output video file path (.mp4 or .gif)")
+    parser.add_argument("--seed", type=int, default=42, help="Episode seed (controls layout of obstacles/start/target)")
     args = parser.parse_args()
 
     # Load Config
@@ -30,7 +31,7 @@ def main():
     model = PPO.load(args.model, env=env)
 
     print("Running episode and rendering frames...")
-    obs, info = env.reset(seed=42)
+    obs, info = env.reset(seed=args.seed)
     done = False
     steps = 0
     frames = []

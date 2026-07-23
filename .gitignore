@@ -17,7 +17,9 @@ models/*
 !models/.gitkeep
 results/plots/*
 !results/plots/.gitkeep
+!results/plots/training_curves.png
 results/demos/*
 !results/demos/.gitkeep
+!results/demos/demo.gif
 logs/
 tb_logs/
