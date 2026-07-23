@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# System / IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Models & Results
+models/*
+!models/.gitkeep
+results/plots/*
+!results/plots/.gitkeep
+results/demos/*
+!results/demos/.gitkeep
+logs/
+tb_logs/
