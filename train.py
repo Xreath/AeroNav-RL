@@ -79,6 +79,7 @@ def main():
         ent_coef=ppo_config["ent_coef"],
         vf_coef=ppo_config["vf_coef"],
         max_grad_norm=ppo_config["max_grad_norm"],
+        policy_kwargs=ppo_config.get("policy_kwargs"),
         verbose=ppo_config["verbose"],
         tensorboard_log=train_config["log_dir"],
         seed=train_config.get("seed"),

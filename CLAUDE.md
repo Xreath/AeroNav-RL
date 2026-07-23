@@ -2,9 +2,10 @@
 
 ## Current Status
 
-Milestones 1–3 + 5 complete: custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions), PPO trained 300k steps (checkpoints in `models/`, gitignored), evaluation, demo rendering, and README with results/plots/demo GIF. Tests pass via `python -m pytest tests/` (run from repo root — `import envs` needs cwd on path).
-Best model eval (100 eps): 47% success / 31% collision / 22% timeout. **Target (literature-based): ≥90% success, ≤5% collision** — comparable LiDAR/PPO navigation papers report 90–94%.
-**Next:** Milestone 4 improvements to close the gap: longer training (1–3M steps), reward re-balancing (progress term overpowers proximity penalty), curriculum over obstacle count.
+Milestones 1–3 + 5 complete; Milestone 4 in progress. Custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions, reward weights as constructor params), obstacle-count curriculum (`curriculum.py`, eval env always full task), README with results/plots/demo GIF. Tests: `python -m pytest tests/` from repo root (`import envs` needs cwd on path).
+**Target (literature-based): ≥90% success, ≤5% collision** — comparable LiDAR/PPO navigation papers report 90–94%.
+Progress: baseline 300k = 47% success / 31% collision / 22% timeout → reward rebalance + curriculum, 3M steps = **61% / 28% / 11%** (`ppo_aeronav_final.zip`, 100-ep eval). Curve plateaus ~55–70% after 1.5M — bottleneck looks like capacity/exploration.
+**Next:** iteration 2 running (net_arch 256×256, ent_coef 0.01, 4M steps, compressed curriculum); if it wins, promote its config to `configs/ppo_config.yaml`. Then: more LiDAR rays / frame stacking, SAC comparison.
 
 ## Commands (intended interface)
 

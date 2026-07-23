@@ -35,11 +35,11 @@ Continuous 2D acceleration command, scaled by `max_accel = 2.0`.
 |---|---|---|
 | Target reached | **+100** | terminal |
 | Collision / out of bounds | **−100** | terminal |
-| Progress shaping | +5.0 × (distance reduced this step) | every step |
+| Progress shaping | +4.0 × (distance reduced this step) | every step |
 | Step penalty | −0.1 | every step |
-| Obstacle proximity | −0.2 × (5 − d) | when nearest obstacle surface < 5 units |
+| Obstacle proximity | −0.5 × (5 − d) | when nearest obstacle surface d < 5 units |
 
-The dense progress term guides early exploration; the proximity term teaches clearance before collisions happen; the step penalty discourages loitering.
+The dense progress term guides early exploration; the proximity term teaches clearance before collisions happen; the step penalty discourages loitering. All weights are constructor parameters set from the YAML config. The weights are deliberately balanced so that the maximum proximity penalty (0.5 × 5 = 2.5/step) **exceeds** the maximum progress reward (4.0 × 0.5 = 2.0/step) — skimming an obstacle at full speed is always net-negative, a property enforced by a unit test.
 
 ## Installation
 
@@ -58,7 +58,7 @@ python train.py --config configs/ppo_config.yaml
 python evaluate.py --model models/best_model.zip --episodes 100
 
 # Render a demo episode to GIF/MP4
-python render_demo.py --model models/best_model.zip --seed 10 --output results/demos/demo.gif
+python render_demo.py --model models/ppo_aeronav_final.zip --seed 14 --output results/demos/demo.gif
 
 # Run environment tests (from repo root)
 python -m pytest tests/
@@ -69,21 +69,22 @@ tensorboard --logdir tb_logs
 
 ## Training Setup
 
-PPO (`MlpPolicy`) with standard hyperparameters — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 300k timesteps. An `EvalCallback` evaluates 20 episodes every 10k steps and keeps the best checkpoint. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
+PPO (`MlpPolicy`) with standard hyperparameters — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 3M timesteps with an **obstacle-count curriculum**: the training env starts with 0 obstacles (pure goal-seeking) and ramps to the full 5 on a timestep schedule (0 → 2 → 3 → 4 → 5 at 0 / 300k / 800k / 1.4M / 2M steps). The eval env always runs the full 5-obstacle task, so the evaluation curve measures true task performance throughout. An `EvalCallback` evaluates 20 episodes every 25k steps. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
 
 ## Results
 
 ![Training curves](results/plots/training_curves.png)
 
-Best checkpoint, evaluated over **100 randomized episodes**:
+*Dotted vertical lines mark curriculum stage changes (train-env obstacle count). Evaluation always runs the full 5-obstacle task.*
 
-| Metric | Value | Target |
-|---|---|---|
-| Success rate | **47%** | ≥ 90% |
-| Collision rate | 31% | ≤ 5% |
-| Timeout rate | 22% | — |
-| Avg. episode reward | 175.4 ± 156.9 | — |
-| Avg. episode length | 191 steps | — |
+Final model (3M steps), evaluated over **100 randomized episodes**:
+
+| Metric | Baseline (300k, old reward) | + reward rebalance + curriculum (3M) | Target |
+|---|---|---|---|
+| Success rate | 47% | **61%** | ≥ 90% |
+| Collision rate | 31% | 28% | ≤ 5% |
+| Timeout rate | 22% | **11%** | — |
+| Avg. episode length | 191 steps | 147 steps | — |
 
 ### Target: why ≥ 90%?
 
@@ -91,11 +92,11 @@ Published results for comparable LiDAR/PPO-based navigation tasks consistently l
 
 ### Analysis of the gap
 
-The evaluation curve is still noisy and trending upward at 300k steps (peaks of 65–70%), pointing to under-training rather than a broken formulation. The main known issues:
+Reward rebalancing and the curriculum lifted success from 47% → 61% and halved timeouts, but the curve plateaus around 55–70% with high variance after ~1.5M steps — the remaining bottleneck looks like policy capacity and exploration, not the training budget:
 
-1. **Training budget** — 300k steps is short for randomized layouts; comparable work trains 1–5M+ steps.
-2. **Reward balance** — the strong progress term (5.0×) can overpower the proximity penalty, encouraging aggressive straight-line paths that clip obstacles (31% collision rate).
-3. **No curriculum** — the agent faces 5 random obstacles from step one instead of ramping up difficulty.
+1. **Network capacity** — the default 64×64 MLP may be too small to map 12 LiDAR rays to routing decisions around obstacle clusters (an experiment with a 256×256 network + entropy bonus 0.01 is in progress).
+2. **Local optima** — with purely reactive (memoryless) control, the greedy progress term can trap the agent oscillating in front of obstacle clusters that block the direct path; ~11% of episodes still time out.
+3. **Perception** — 12 rays at 30 range leave large angular gaps; more rays or frame-stacking would give the policy a richer picture.
 
 ## Limitations
 
@@ -106,8 +107,8 @@ The evaluation curve is still noisy and trending upward at 300k steps (peaks of 
 
 ## Future Work
 
-- Longer training runs (1–3M steps) with curriculum over obstacle count.
-- Reward re-balancing to push collision rate toward ≤ 5%.
+- Larger policy network and entropy-bonus tuning (in progress).
+- More LiDAR rays / frame stacking against reactive-control local optima.
 - PPO vs. SAC comparison.
 - Sensor noise and domain randomization for robustness.
 - Longer term: AirSim integration, multi-agent scenarios, Jetson inference demo.
