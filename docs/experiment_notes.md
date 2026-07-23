@@ -2,10 +2,38 @@
 
 ## Project Setup
 - Python 3.10+ virtual environment created via `uv venv`.
-- Core dependencies: `gymnasium`, `stable-baselines3`, `torch`, `numpy`, `matplotlib`, `pyyaml`.
+- Core dependencies: `gymnasium`, `stable-baselines3`, `sb3-contrib`, `torch`, `numpy`, `matplotlib`, `pyyaml`.
 
 ## Environment Architecture (Milestone 1)
 - **Environment Class**: `UAVNavigationEnv` in `envs/uav_navigation_env.py`
 - **Observation Space**: Continuous vector containing relative target offset $[\Delta x, \Delta y]$, agent velocity $[v_x, v_y]$, and $N$ LiDAR distance readings.
 - **Action Space**: Continuous 2D acceleration $[a_x, a_y] \in [-1.0, 1.0]$.
 - **Physics**: 2D point-mass kinematics with damping.
+
+## Run Log (Milestone 4)
+
+All numbers are 100-episode evaluations of each run's final model on the
+full 5-obstacle task. Target (literature-based): ≥90% success, ≤5% collision.
+
+| Run | Change vs. previous | Success | Collision | Timeout |
+|---|---|---|---|---|
+| 1. Baseline | 300k steps, old reward (progress 5.0 / proximity 0.2), 64×64 | 47% | 31% | 22% |
+| 2. Reward + curriculum | progress 4.0 / proximity 0.5 (skimming net-negative), obstacle curriculum 0→5, 3M steps | 61% | 28% | 11% |
+| 3. Capacity + exploration | net_arch 256×256, ent_coef 0.01, compressed curriculum, 4M steps | **85%** | **10%** | 5% |
+| A. 24 LiDAR rays | num_lidar_rays 12→24 (obs 16→28 dims), otherwise = run 3 | 61% | 17% | 22% |
+| B. RecurrentPPO | MlpLstmPolicy (LSTM memory), 12 rays, 3M steps | 79% | 18% | 3% |
+
+**Negative result (run A):** doubling LiDAR resolution *hurt* (85% → 61%)
+within the same 4M-step budget. The eval curve was still slowly rising at
+4M, suggesting the larger observation slows learning rather than breaking
+it — but at equal compute, 12 rays is clearly the better trade. Timeouts
+quadrupled (5% → 22%): the policy is less decisive, consistent with a
+harder credit-assignment problem, not with a perception win.
+
+**Negative result (run B):** LSTM memory did not beat the feedforward
+champion (79% vs 85%) while costing ~8× more wall-clock per step
+(330–470 fps vs ~2900). Timeouts nearly vanished (3%) but collisions
+nearly doubled (18% vs 10%) — the recurrent policy commits to motion but
+not more safely. The task appears sufficiently Markovian with LiDAR +
+target vector; memory adds optimization cost without an information gain.
+At equal wall-clock, feedforward PPO wins decisively.
