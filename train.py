@@ -3,11 +3,11 @@ import argparse
 import yaml
 
 import gymnasium as gym
-from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
 from stable_baselines3.common.monitor import Monitor
 
 import envs  # Ensure environment is registered
+from algos import resolve_algo
 from curriculum import CurriculumCallback
 
 def main():
@@ -65,8 +65,9 @@ def main():
     if "curriculum" in train_config:
         callbacks.append(CurriculumCallback(train_config["curriculum"], verbose=1))
 
-    # Initialize Model
-    model = PPO(
+    # Initialize Model (PPO by default; e.g. RecurrentPPO via ppo.algo)
+    AlgoCls = resolve_algo(ppo_config.get("algo", "PPO"))
+    model = AlgoCls(
         policy=ppo_config["policy"],
         env=env,
         learning_rate=ppo_config["learning_rate"],

@@ -2,11 +2,12 @@ import argparse
 import os
 import yaml
 import imageio
+import numpy as np
 
 import gymnasium as gym
-from stable_baselines3 import PPO
 
 import envs
+from algos import resolve_algo
 
 def main():
     parser = argparse.ArgumentParser(description="Render Demo of PPO Agent for AeroNav-RL")
@@ -14,6 +15,7 @@ def main():
     parser.add_argument("--config", type=str, default="configs/ppo_config.yaml", help="Path to config file")
     parser.add_argument("--output", type=str, default="results/demos/demo.mp4", help="Output video file path (.mp4 or .gif)")
     parser.add_argument("--seed", type=int, default=42, help="Episode seed (controls layout of obstacles/start/target)")
+    parser.add_argument("--algo", type=str, default="PPO", help="Algorithm the model was trained with (PPO, RecurrentPPO)")
     args = parser.parse_args()
 
     # Load Config
@@ -28,13 +30,16 @@ def main():
 
     # Load Model
     print(f"Loading model from {args.model}")
-    model = PPO.load(args.model, env=env)
+    model = resolve_algo(args.algo).load(args.model, env=env)
 
     print("Running episode and rendering frames...")
     obs, info = env.reset(seed=args.seed)
     done = False
     steps = 0
     frames = []
+    # Stateful predict loop works for both PPO and recurrent policies
+    state = None
+    episode_start = np.ones((1,), dtype=bool)
 
     # Get initial frame
     frame = env.render()
@@ -42,8 +47,11 @@ def main():
         frames.append(frame)
 
     while not done:
-        action, _states = model.predict(obs, deterministic=True)
+        action, state = model.predict(
+            obs, state=state, episode_start=episode_start, deterministic=True
+        )
         obs, reward, terminated, truncated, info = env.step(action)
+        episode_start = np.array([terminated or truncated])
         done = terminated or truncated
         steps += 1
 

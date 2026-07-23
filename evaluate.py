@@ -3,15 +3,16 @@ import yaml
 import numpy as np
 
 import gymnasium as gym
-from stable_baselines3 import PPO
 
 import envs
+from algos import resolve_algo
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate PPO Agent for AeroNav-RL")
     parser.add_argument("--model", type=str, required=True, help="Path to the trained model (.zip)")
     parser.add_argument("--config", type=str, default="configs/ppo_config.yaml", help="Path to config file")
     parser.add_argument("--episodes", type=int, default=100, help="Number of episodes to evaluate")
+    parser.add_argument("--algo", type=str, default="PPO", help="Algorithm the model was trained with (PPO, RecurrentPPO)")
     args = parser.parse_args()
 
     # Load Config
@@ -26,7 +27,7 @@ def main():
 
     # Load Model
     print(f"Loading model from {args.model}")
-    model = PPO.load(args.model, env=env)
+    model = resolve_algo(args.algo).load(args.model, env=env)
 
     # Metrics
     success_count = 0
@@ -42,10 +43,17 @@ def main():
         done = False
         ep_reward = 0.0
         ep_steps = 0
+        # Stateful predict loop works for both PPO (state stays None) and
+        # recurrent policies (LSTM state threaded through)
+        state = None
+        episode_start = np.ones((1,), dtype=bool)
 
         while not done:
-            action, _states = model.predict(obs, deterministic=True)
+            action, state = model.predict(
+                obs, state=state, episode_start=episode_start, deterministic=True
+            )
             obs, reward, terminated, truncated, info = env.step(action)
+            episode_start = np.array([terminated or truncated])
             ep_reward += float(reward)
             ep_steps += 1
             done = terminated or truncated
