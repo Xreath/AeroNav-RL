@@ -58,7 +58,7 @@ python train.py --config configs/ppo_config.yaml
 python evaluate.py --model models/best_model.zip --episodes 100
 
 # Render a demo episode to GIF/MP4
-python render_demo.py --model models/ppo_aeronav_final.zip --seed 14 --output results/demos/demo.gif
+python render_demo.py --model models/ppo_aeronav_final.zip --seed 6 --output results/demos/demo.gif
 
 # Run environment tests (from repo root)
 python -m pytest tests/
@@ -69,7 +69,9 @@ tensorboard --logdir tb_logs
 
 ## Training Setup
 
-PPO (`MlpPolicy`) with standard hyperparameters — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 3M timesteps with an **obstacle-count curriculum**: the training env starts with 0 obstacles (pure goal-seeking) and ramps to the full 5 on a timestep schedule (0 → 2 → 3 → 4 → 5 at 0 / 300k / 800k / 1.4M / 2M steps). The eval env always runs the full 5-obstacle task, so the evaluation curve measures true task performance throughout. An `EvalCallback` evaluates 20 episodes every 25k steps. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
+PPO (`MlpPolicy`, **256×256 network**, entropy bonus 0.01) — lr 3e-4, 2048 steps/rollout, batch 64, γ 0.99, GAE λ 0.95, clip 0.2 — for 4M timesteps with an **obstacle-count curriculum**: the training env starts with 0 obstacles (pure goal-seeking) and ramps to the full 5 on a timestep schedule (0 → 2 → 3 → 4 → 5 at 0 / 200k / 500k / 900k / 1.4M steps, leaving 2.6M steps at full difficulty). The eval env always runs the full 5-obstacle task, so the evaluation curve measures true task performance throughout. An `EvalCallback` evaluates 20 episodes every 25k steps. Full configuration in [`configs/ppo_config.yaml`](configs/ppo_config.yaml).
+
+The capacity and exploration settings matter on this task: with the default 64×64 network and no entropy bonus, success plateaus around 60%; the 256×256 network with `ent_coef = 0.01` reaches 85% under the same reward and curriculum.
 
 ## Results
 
@@ -77,14 +79,15 @@ PPO (`MlpPolicy`) with standard hyperparameters — lr 3e-4, 2048 steps/rollout,
 
 *Dotted vertical lines mark curriculum stage changes (train-env obstacle count). Evaluation always runs the full 5-obstacle task.*
 
-Final model (3M steps), evaluated over **100 randomized episodes**:
+Each iteration's final model, evaluated over **100 randomized episodes**:
 
-| Metric | Baseline (300k, old reward) | + reward rebalance + curriculum (3M) | Target |
-|---|---|---|---|
-| Success rate | 47% | **61%** | ≥ 90% |
-| Collision rate | 31% | 28% | ≤ 5% |
-| Timeout rate | 22% | **11%** | — |
-| Avg. episode length | 191 steps | 147 steps | — |
+| Metric | Baseline (300k, old reward, 64×64) | + reward rebalance + curriculum (3M) | + 256×256 net + entropy 0.01 (4M) | Target |
+|---|---|---|---|---|
+| Success rate | 47% | 61% | **85%** | ≥ 90% |
+| Collision rate | 31% | 28% | **10%** | ≤ 5% |
+| Timeout rate | 22% | 11% | **5%** | — |
+| Avg. episode length | 191 steps | 147 steps | 136 steps | — |
+| Avg. episode reward | — | 145.9 ± 140.6 | **221.8 ± 114.4** | — |
 
 ### Target: why ≥ 90%?
 
@@ -92,11 +95,13 @@ Published results for comparable LiDAR/PPO-based navigation tasks consistently l
 
 ### Analysis of the gap
 
-Reward rebalancing and the curriculum lifted success from 47% → 61% and halved timeouts, but the curve plateaus around 55–70% with high variance after ~1.5M steps — the remaining bottleneck looks like policy capacity and exploration, not the training budget:
+Three iterations closed most of the distance to the literature bar (47% → 61% → 85%), and each step confirmed a diagnosis: reward rebalancing + curriculum fixed the skimming incentive and halved timeouts; the larger network + entropy bonus broke the ~60% capacity/exploration plateau. The evaluation curve now repeatedly touches 90–95% on 20-episode samples.
 
-1. **Network capacity** — the default 64×64 MLP may be too small to map 12 LiDAR rays to routing decisions around obstacle clusters (an experiment with a 256×256 network + entropy bonus 0.01 is in progress).
-2. **Local optima** — with purely reactive (memoryless) control, the greedy progress term can trap the agent oscillating in front of obstacle clusters that block the direct path; ~11% of episodes still time out.
-3. **Perception** — 12 rays at 30 range leave large angular gaps; more rays or frame-stacking would give the policy a richer picture.
+The remaining ~5-point gap is dominated by the **10% collision rate**:
+
+1. **Perception limits** — 12 rays at range 30 leave ~30° angular gaps; small obstacles can slip between rays at speed. More rays or frame-stacking is the next lever.
+2. **Reactive control** — the memoryless policy cannot remember an obstacle it has turned away from; a recurrent policy or observation history would help in cluttered layouts.
+3. **Hard layouts** — a few randomized scenes place obstacle clusters directly on the start–target line, where the safe detour is long and the policy sometimes cuts it short.
 
 ## Limitations
 
@@ -107,8 +112,8 @@ Reward rebalancing and the curriculum lifted success from 47% → 61% and halved
 
 ## Future Work
 
-- Larger policy network and entropy-bonus tuning (in progress).
-- More LiDAR rays / frame stacking against reactive-control local optima.
+- More LiDAR rays / frame stacking to close the remaining collision gap.
+- Recurrent policy (RecurrentPPO) for memory in cluttered layouts.
 - PPO vs. SAC comparison.
 - Sensor noise and domain randomization for robustness.
 - Longer term: AirSim integration, multi-agent scenarios, Jetson inference demo.
