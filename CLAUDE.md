@@ -3,10 +3,9 @@
 ## Current Status
 
 Milestones 1–3 + 5 complete; Milestone 4 in progress. Custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions, reward weights as constructor params), obstacle-count curriculum (`curriculum.py`, eval env always full task), README with results/plots/demo GIF. Tests: `python -m pytest tests/` from repo root (`import envs` needs cwd on path).
-**Target (literature-based): ≥90% success, ≤5% collision** — comparable LiDAR/PPO navigation papers report 90–94%.
-Progress (100-ep evals): baseline 47% → reward rebalance + curriculum (3M) 61% → 256×256 + ent 0.01 (4M) 85% → **champion: 8M run best ckpt = 86% / 8% collision / 6% timeout** (`models/best_model.zip`, config at 8M steps). Recipe is **saturated at ~85–86%**: 24-ray ablation 61%, RecurrentPPO 79% (~8× slower), ×2 budget +1 point — all logged in `docs/experiment_notes.md`.
-**Decision (Jul 23, 2026):** ship the PPO track at 86% — the saturation analysis and negative results are part of the portfolio story. Safety layer / action shielding stays in Future Work as the documented path to ≥90%.
-**Optional next:** SAC comparison (Milestone 4's remaining item), make the repo public.
+**Target (literature-based): ≥90% success, ≤5% collision — MET by SAC: 97% / 3% / 0% timeout** (1.5M steps, `models_sac/sac_aeronav_final.zip`, 100-ep eval).
+PPO track (100-ep evals): baseline 47% → reward rebalance + curriculum (3M) 61% → 256×256 + ent 0.01 (4M) 85% → 8M best ckpt 86% — saturated (24-ray ablation 61%, RecurrentPPO 79%, ×2 budget +1 point). **SAC broke the ceiling: 97% in 1.5M steps.** Full run log in `docs/experiment_notes.md`.
+All milestones (1–5) complete. Remaining ideas live in README Future Work (safety layer for the last 3% collisions, multi-seed rigor, domain randomization).
 
 ## Commands (intended interface)
 

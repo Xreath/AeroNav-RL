@@ -1,10 +1,10 @@
 # AeroNav-RL
 
-**Reinforcement learning for 2D UAV-like autonomous navigation** — a custom Gymnasium environment where a point-mass agent with simulated LiDAR learns to reach a target while avoiding obstacles, trained with PPO (Stable-Baselines3).
+**Reinforcement learning for 2D UAV-like autonomous navigation** — a custom Gymnasium environment where a point-mass agent with simulated LiDAR learns to reach a target while avoiding obstacles, trained with PPO and SAC (Stable-Baselines3). **Final result: 97% success / 3% collision** (SAC, 100-episode eval), beating the literature-derived target of ≥ 90%.
 
 ![Trained agent navigating to the target](results/demos/demo.gif)
 
-*Trained PPO agent (blue) navigating around obstacles (red) to the target (green). Gray lines are the 12 LiDAR rays.*
+*Trained SAC agent (blue) navigating around obstacles (red) to the target (green). Gray lines are the 12 LiDAR rays.*
 
 ## Motivation
 
@@ -51,14 +51,17 @@ uv pip install -r requirements.txt
 ## Usage
 
 ```bash
-# Train PPO (300k steps by default, checkpoints -> models/)
+# Train SAC — the winning algorithm (1.5M steps, checkpoints -> models_sac/)
+python train.py --config configs/sac_config.yaml
+
+# Train PPO (8M steps, checkpoints -> models/)
 python train.py --config configs/ppo_config.yaml
 
 # Evaluate a trained model
-python evaluate.py --model models/best_model.zip --episodes 100
+python evaluate.py --model models_sac/sac_aeronav_final.zip --config configs/sac_config.yaml --algo SAC --episodes 100
 
 # Render a demo episode to GIF/MP4
-python render_demo.py --model models/best_model.zip --seed 2 --output results/demos/demo.gif
+python render_demo.py --model models_sac/sac_aeronav_final.zip --algo SAC --seed 2 --output results/demos/demo.gif
 
 # Run environment tests (from repo root)
 python -m pytest tests/
@@ -73,63 +76,65 @@ PPO (`MlpPolicy`, **256×256 network**, entropy bonus 0.01) — lr 3e-4, 2048 st
 
 The capacity and exploration settings matter on this task: with the default 64×64 network and no entropy bonus, success plateaus around 60%; the 256×256 network with `ent_coef = 0.01` reaches 85% under the same reward and curriculum.
 
+**SAC** (`MlpPolicy`, 256×256, auto-tuned entropy, replay buffer 1M, batch 256) trains for only **1.5M steps** with a proportionally compressed curriculum — being off-policy, it reuses every transition many times. Full configuration in [`configs/sac_config.yaml`](configs/sac_config.yaml).
+
 ## Results
 
 ![Training curves](results/plots/training_curves.png)
 
-*Dotted vertical lines mark curriculum stage changes (train-env obstacle count). Evaluation always runs the full 5-obstacle task.*
+*Evaluation always runs the full 5-obstacle task. SAC clears the 90% target inside 1M steps; PPO oscillates in the 60–100% band through 8M without converging above it.*
 
 Each iteration's best deliverable, evaluated over **100 randomized episodes**:
 
-| Metric | Baseline (300k, old reward, 64×64) | + reward rebalance + curriculum (3M) | + 256×256 net + entropy 0.01 (4M) | + ×2 budget (8M, best ckpt) | Target |
-|---|---|---|---|---|---|
-| Success rate | 47% | 61% | 85% | **86%** | ≥ 90% |
-| Collision rate | 31% | 28% | 10% | **8%** | ≤ 5% |
-| Timeout rate | 22% | 11% | 5% | 6% | — |
-| Avg. episode length | 191 steps | 147 steps | 136 steps | 140 steps | — |
-| Avg. episode reward | — | 145.9 ± 140.6 | 221.8 ± 114.4 | **226.7 ± 110.0** | — |
+| Metric | PPO baseline (300k, old reward, 64×64) | + reward rebalance + curriculum (3M) | + 256×256 net + entropy 0.01 (4M) | + ×2 budget (8M, best ckpt) | **SAC (1.5M)** | Target |
+|---|---|---|---|---|---|---|
+| Success rate | 47% | 61% | 85% | 86% | **97%** ✅ | ≥ 90% |
+| Collision rate | 31% | 28% | 10% | 8% | **3%** ✅ | ≤ 5% |
+| Timeout rate | 22% | 11% | 5% | 6% | **0%** | — |
+| Avg. episode length | 191 steps | 147 steps | 136 steps | 140 steps | 117 steps | — |
+| Avg. episode reward | — | 145.9 ± 140.6 | 221.8 ± 114.4 | 226.7 ± 110.0 | **258.5 ± 79.0** | — |
 
 Two ablations of the champion recipe were also run and *lost* (full write-ups in [`docs/experiment_notes.md`](docs/experiment_notes.md)): doubling LiDAR to 24 rays dropped success to 61% at equal compute (larger observations slow learning), and RecurrentPPO reached 79% while training ~8× slower per step (the task is Markovian enough that memory buys no information).
 
 ### Target: why ≥ 90%?
 
-Published results for comparable LiDAR/PPO-based navigation tasks consistently land in the **90–94%** range: a [comparative PPO vs. DQN study for UAV obstacle avoidance](https://www.sciencedirect.com/science/article/pii/S2405896325010201) reports 94% for PPO, [LiDAR-based drone navigation with SB3 PPO](https://arxiv.org/pdf/2307.14313) reaches 91%, [PPO navigation in urban environments](https://www.academia.edu/114420226/PPO_based_Reinforcement_Learning_for_UAV_Navigation_in_Urban_Environments) reports ~90%, and a [temporally-aware DRL approach for dynamic obstacle avoidance](https://www.mdpi.com/2504-446X/10/7/505) achieves 91.9% — the latter on *harder, dynamic* scenes. Since this environment uses only static obstacles, **≥ 90% success with ≤ 5% collisions** is the appropriate bar, and the current 47% marks this model as a baseline, not a finished result.
+Published results for comparable LiDAR/PPO-based navigation tasks consistently land in the **90–94%** range: a [comparative PPO vs. DQN study for UAV obstacle avoidance](https://www.sciencedirect.com/science/article/pii/S2405896325010201) reports 94% for PPO, [LiDAR-based drone navigation with SB3 PPO](https://arxiv.org/pdf/2307.14313) reaches 91%, [PPO navigation in urban environments](https://www.academia.edu/114420226/PPO_based_Reinforcement_Learning_for_UAV_Navigation_in_Urban_Environments) reports ~90%, and a [temporally-aware DRL approach for dynamic obstacle avoidance](https://www.mdpi.com/2504-446X/10/7/505) achieves 91.9% — the latter on *harder, dynamic* scenes. Since this environment uses only static obstacles, **≥ 90% success with ≤ 5% collisions** is the appropriate bar. The final SAC agent clears it on both counts (97% / 3%).
 
-### Analysis of the gap
+### How the result was reached
 
-Three iterations closed most of the distance to the literature bar (47% → 61% → 85%): reward rebalancing + curriculum fixed the skimming incentive and halved timeouts; the larger network + entropy bonus broke the ~60% capacity/exploration plateau.
-
-The recipe then **saturated at ~85–86%**. Three follow-up experiments bounded the problem:
+Three PPO iterations closed most of the distance (47% → 61% → 85%): reward rebalancing + curriculum fixed the skimming incentive and halved timeouts; the larger network + entropy bonus broke the ~60% capacity/exploration plateau. PPO then **saturated at ~85–86%**, and three experiments bounded the failure mode:
 
 1. **Not perception** — doubling LiDAR resolution (24 rays) *hurt* at equal compute (61%).
 2. **Not memory** — RecurrentPPO trailed the feedforward policy (79%) at ~8× the cost per step.
-3. **Not budget** — doubling training to 8M steps moved success only 85% → 86% (within sampling noise); the curve oscillates between 60% and 100% per 20-episode sample without converging above 90%.
+3. **Not budget** — doubling training to 8M steps moved success only 85% → 86% (within sampling noise).
 
-The remaining gap is dominated by the **8% collision rate** on hard randomized layouts where obstacle clusters sit on the start–target line. Literature points to the most promising fix: safety-layer / action-shielding approaches (e.g. control-barrier-style filters) report ~99% success where unshielded baselines reach ~82% — reward shaping alone appears insufficient for the last few points.
+What broke the ceiling was **switching to SAC**: 97% success in 1.5M steps — a 5× smaller environment budget. Two mechanisms plausibly explain the jump: the replay buffer keeps rare hard layouts (obstacle clusters on the start–target line) in the training distribution instead of discarding them after one on-policy pass, and auto-tuned entropy sustains exploration exactly where the policy is still uncertain. The full run log, including negative results, lives in [`docs/experiment_notes.md`](docs/experiment_notes.md).
 
 ## Limitations
 
 - Point-mass dynamics — no orientation, thrust model, or wind; not a flight simulator.
 - Static obstacles only; the world is fully observable through LiDAR + target vector.
 - Single fixed difficulty (5 obstacles); success rate is sensitive to obstacle density.
-- PPO only so far; SAC comparison is planned once the PPO baseline hits target.
+- Single-seed training runs; a rigorous comparison would average over 3–5 seeds.
 
 ## Future Work
 
-- Safety layer / action shielding (clip actions that steer into near obstacles) — the literature's strongest lever for the last few points of success.
-- Vectorized envs + learning-rate decay to stabilize late training.
-- PPO vs. SAC comparison.
+- Safety layer / action shielding (clip actions that steer into near obstacles) — the literature's lever for pushing the remaining 3% collisions toward zero.
+- Multi-seed runs for statistically rigorous PPO vs. SAC curves.
 - Sensor noise and domain randomization for robustness.
 - Longer term: AirSim integration, multi-agent scenarios, Jetson inference demo.
 
 ## Project Structure
 
 ```text
-├── configs/ppo_config.yaml     # env + PPO + training hyperparameters
+├── configs/                    # ppo_config.yaml, sac_config.yaml
 ├── envs/uav_navigation_env.py  # custom Gymnasium environment
-├── train.py                    # PPO training with checkpoints + eval callback
+├── algos.py                    # PPO / RecurrentPPO / SAC registry
+├── curriculum.py               # obstacle-count curriculum callback
+├── train.py                    # config-driven training (checkpoints + eval)
 ├── evaluate.py                 # success/collision/timeout metrics
 ├── render_demo.py              # rollout -> GIF/MP4
-├── tests/test_env.py           # Gymnasium API + SB3 check_env tests
+├── tests/                      # env API, reward invariants, curriculum, algos
+├── docs/experiment_notes.md    # full run log incl. negative results
 └── results/                    # plots and demo media
 ```

@@ -22,7 +22,8 @@ full 5-obstacle task. Target (literature-based): ≥90% success, ≤5% collision
 | 3. Capacity + exploration | net_arch 256×256, ent_coef 0.01, compressed curriculum, 4M steps | **85%** | **10%** | 5% |
 | A. 24 LiDAR rays | num_lidar_rays 12→24 (obs 16→28 dims), otherwise = run 3 | 61% | 17% | 22% |
 | B. RecurrentPPO | MlpLstmPolicy (LSTM memory), 12 rays, 3M steps | 79% | 18% | 3% |
-| 4. ×2 budget | run 3 recipe, 8M steps (6.6M at full difficulty); best ckpt | **86%** | **8%** | 6% |
+| 4. ×2 budget | run 3 recipe, 8M steps (6.6M at full difficulty); best ckpt | 86% | 8% | 6% |
+| 5. SAC | off-policy, auto entropy, 256×256, 1.5M steps | **97%** | **3%** | **0%** |
 
 **Negative result (run A):** doubling LiDAR resolution *hurt* (85% → 61%)
 within the same 4M-step budget. The eval curve was still slowly rising at
@@ -45,6 +46,14 @@ At equal wall-clock, feedforward PPO wins decisively.
 above 90%. Together with runs A and B this bounds the failure mode: not
 perception, not memory, not compute — the residual ~8% collisions happen
 on hard layouts (obstacle clusters on the start–target line), and reward
-shaping alone does not eliminate them. Next structural lever: a safety
-layer / action shielding (literature reports ~99% with shielding vs ~82%
-without).
+shaping alone does not eliminate them.
+
+**Target met (run 5, SAC):** 97% / 3% / 0% at 1.5M steps — a 5× smaller
+env budget than PPO's 8M, clearing both targets (≥90% success, ≤5%
+collision). Eval curve reaches ~100% per 20-ep sample before 1M steps and
+stays there (98% average after the curriculum completes). Interpretation:
+the replay buffer keeps rare hard layouts in the training distribution
+(on-policy PPO sees each once and moves on), and auto-tuned entropy keeps
+exploration alive precisely where the policy is uncertain. Same env,
+reward, and curriculum idea as PPO — the algorithm switch alone closed
+the gap that architecture, perception, and budget scaling could not.
