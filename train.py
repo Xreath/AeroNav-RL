@@ -22,7 +22,7 @@ def main():
         config = yaml.safe_load(f)
 
     env_config = config["env"]
-    ppo_config = config["ppo"]
+    algo_config = config["algo"]
     train_config = config["training"]
 
     print(f"Loaded config from {args.config}")
@@ -42,10 +42,11 @@ def main():
     eval_env = Monitor(eval_env)
 
     # Callbacks
+    run_prefix = f"{algo_config['name'].lower()}_aeronav"
     checkpoint_callback = CheckpointCallback(
         save_freq=train_config["save_freq"],
         save_path=train_config["model_dir"],
-        name_prefix="ppo_aeronav",
+        name_prefix=run_prefix,
     )
     
     eval_callback = EvalCallback(
@@ -65,25 +66,18 @@ def main():
     if "curriculum" in train_config:
         callbacks.append(CurriculumCallback(train_config["curriculum"], verbose=1))
 
-    # Initialize Model (PPO by default; e.g. RecurrentPPO via ppo.algo)
-    AlgoCls = resolve_algo(ppo_config.get("algo", "PPO"))
+    # Initialize Model — algo.name selects the class (PPO, RecurrentPPO,
+    # SAC); every other key in the algo section is passed through as a
+    # constructor kwarg, so each algorithm's config carries its own
+    # hyperparameters.
+    AlgoCls = resolve_algo(algo_config["name"])
+    algo_kwargs = {k: v for k, v in algo_config.items() if k not in ("name", "policy")}
     model = AlgoCls(
-        policy=ppo_config["policy"],
+        policy=algo_config["policy"],
         env=env,
-        learning_rate=ppo_config["learning_rate"],
-        n_steps=ppo_config["n_steps"],
-        batch_size=ppo_config["batch_size"],
-        n_epochs=ppo_config["n_epochs"],
-        gamma=ppo_config["gamma"],
-        gae_lambda=ppo_config["gae_lambda"],
-        clip_range=ppo_config["clip_range"],
-        ent_coef=ppo_config["ent_coef"],
-        vf_coef=ppo_config["vf_coef"],
-        max_grad_norm=ppo_config["max_grad_norm"],
-        policy_kwargs=ppo_config.get("policy_kwargs"),
-        verbose=ppo_config["verbose"],
         tensorboard_log=train_config["log_dir"],
         seed=train_config.get("seed"),
+        **algo_kwargs,
     )
 
     print("Starting Training...")
@@ -91,11 +85,11 @@ def main():
     model.learn(
         total_timesteps=train_config["total_timesteps"],
         callback=callbacks,
-        tb_log_name="PPO"
+        tb_log_name=algo_config["name"]
     )
 
     # Save final model
-    final_model_path = os.path.join(train_config["model_dir"], "ppo_aeronav_final")
+    final_model_path = os.path.join(train_config["model_dir"], f"{run_prefix}_final")
     model.save(final_model_path)
     print(f"Training completed. Final model saved to {final_model_path}")
 

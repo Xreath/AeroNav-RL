@@ -23,7 +23,8 @@ env:
   proximity_threshold: 5.0
   step_penalty: 0.1
 
-ppo:
+algo:
+  name: "PPO"
   policy: "MlpPolicy"
   policy_kwargs:
     net_arch: [256, 256]   # default 64x64 plateaus ~60% success on this task

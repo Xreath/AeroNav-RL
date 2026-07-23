@@ -1,0 +1,55 @@
+# SAC configuration — Milestone 4 PPO vs. SAC comparison.
+# Same env, reward, and curriculum idea as PPO; SAC-specific
+# hyperparameters live in the algo section (train.py passes them through).
+
+env:
+  id: "UAVNavigation-v0"
+  world_size: 100.0
+  max_steps: 500
+  num_lidar_rays: 12
+  max_lidar_dist: 30.0
+  agent_radius: 1.5
+  target_radius: 2.0
+  max_speed: 5.0
+  max_accel: 2.0
+  dt: 0.1
+  drag: 0.1
+  num_obstacles: 5
+  obstacle_min_radius: 3.0
+  obstacle_max_radius: 8.0
+  progress_reward_scale: 4.0
+  proximity_penalty_scale: 0.5
+  proximity_threshold: 5.0
+  step_penalty: 0.1
+
+algo:
+  name: "SAC"
+  policy: "MlpPolicy"
+  policy_kwargs:
+    net_arch: [256, 256]
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 10000
+  batch_size: 256
+  tau: 0.005
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 1
+  ent_coef: "auto"        # SAC tunes its own entropy temperature
+  verbose: 1
+
+training:
+  total_timesteps: 1500000   # SAC is off-policy / sample-efficient; ~5x fewer steps than PPO
+  save_freq: 500000
+  eval_freq: 25000
+  n_eval_episodes: 20
+  seed: 42
+  model_dir: "models_sac"
+  log_dir: "tb_logs"
+  # Compressed curriculum for the shorter budget -> 800k steps at full difficulty
+  curriculum:
+    0: 0
+    100000: 2
+    250000: 3
+    450000: 4
+    700000: 5

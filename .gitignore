@@ -15,6 +15,7 @@ __pycache__/
 # Models & Results
 models/*
 !models/.gitkeep
+models_sac/
 results/plots/*
 !results/plots/.gitkeep
 !results/plots/training_curves.png
