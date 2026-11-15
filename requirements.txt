@@ -9,3 +9,5 @@ imageio>=2.30.0
 imageio-ffmpeg>=0.4.8
 tensorboard>=2.14.0
 pytest>=8.0.0
+pettingzoo>=1.24.0
+supersuit>=3.9.0
