@@ -2,10 +2,19 @@
 
 ## Current Status
 
-Milestones 1–3 + 5 complete; Milestone 4 in progress. Custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions, reward weights as constructor params), obstacle-count curriculum (`curriculum.py`, eval env always full task), README with results/plots/demo GIF. Tests: `python -m pytest tests/` from repo root (`import envs` needs cwd on path).
+### Phase 1 — Single-Agent Navigation ✅ COMPLETE
+
+All 5 milestones delivered. Custom Gymnasium env (`envs/uav_navigation_env.py`, LiDAR obs + continuous accel actions, reward weights as constructor params), obstacle-count curriculum (`curriculum.py`, eval env always full task), README with results/plots/demo GIF. Tests: `python -m pytest tests/` from repo root (`import envs` needs cwd on path).
 **Target (literature-based): ≥90% success, ≤5% collision — MET by SAC: 97% / 3% / 0% timeout** (1.5M steps, `models_sac/sac_aeronav_final.zip`, 100-ep eval).
 PPO track (100-ep evals): baseline 47% → reward rebalance + curriculum (3M) 61% → 256×256 + ent 0.01 (4M) 85% → 8M best ckpt 86% — saturated (24-ray ablation 61%, RecurrentPPO 79%, ×2 budget +1 point). **SAC broke the ceiling: 97% in 1.5M steps.** Full run log in `docs/experiment_notes.md`.
-All milestones (1–5) complete. Remaining ideas live in README Future Work (safety layer for the last 3% collisions, multi-seed rigor, domain randomization).
+
+### Phase 2 — Multi-Agent RL + Domain Randomization 🔄 IN PROGRESS
+
+Building on the completed single-agent foundation. Two parallel tracks:
+1. **Multi-Agent RL**: PettingZoo-based pursuit-evasion / cooperative navigation environment.
+2. **Domain Randomization**: Sensor noise, physics perturbation, obstacle variability for transfer robustness.
+
+Status: Code + tests done (DR wrapper `domain_randomization.py`, PettingZoo `envs/pursuit_evasion_env.py`, `train_multiagent.py` / `evaluate_multiagent.py` / `render_multiagent_demo.py`; 39/39 tests pass). Only 1000-step smoke runs so far — full training, cross-eval, demos and README results still pending.
 
 ## Commands (intended interface)
 
@@ -216,24 +225,103 @@ Acceptance criteria:
 * Code should be readable and portfolio-quality.
 * The final project should be understandable to a recruiter or engineering manager reviewing my GitHub.
 
-## Future Work
+## Phase 2 Milestones
 
-After the MVP is complete, possible future directions:
+### Milestone 6: Multi-Agent Environment
 
-* AirSim integration.
-* Multi-agent pursuit/evasion scenario.
-* PettingZoo or RLlib-based multi-agent environment.
-* Sim2Real-inspired domain randomization.
-* Jetson deployment for inference demonstration.
-* Model versioning and experiment tracking.
-* Safety constraints and failure case analysis.
+Extend the existing 2D world into a PettingZoo-compatible multi-agent environment.
+
+Acceptance criteria:
+
+* PettingZoo Parallel API compliance (`reset()`, `step()` with agent-keyed dicts).
+* At least two scenario modes: pursuit-evasion (adversarial) and cooperative navigation.
+* Each agent has its own LiDAR observations + relative positions of other agents.
+* Configurable number of agents (2–4).
+* Episode termination: capture/evasion timeout, all targets reached, or max steps.
+* Rendering shows all agents with distinct colors and their interactions.
+* Unit tests for the multi-agent env API.
+
+Do not over-engineer. Start with 2-agent pursuit-evasion, add cooperative mode after it works.
+
+### Milestone 7: Multi-Agent Training
+
+Train multi-agent policies using appropriate MARL algorithms.
+
+Acceptance criteria:
+
+* Independent learners baseline (each agent trains its own SAC/PPO against the others).
+* Optional: parameter sharing or centralized-critic approach.
+* Training script supports multi-agent configs.
+* Evaluation metrics: capture rate, evasion rate, cooperative success rate.
+* Training curves comparing independent vs. shared approaches.
+* Checkpoint saving per agent.
+
+### Milestone 8: Domain Randomization
+
+Add systematic randomization to improve policy robustness.
+
+Acceptance criteria:
+
+* Sensor noise: Gaussian noise on LiDAR readings, observation dropout.
+* Physics perturbation: randomized drag, max_accel, max_speed per episode.
+* Obstacle variability: randomized sizes, densities (5–10 obstacles), shapes.
+* Configurable randomization levels (none / mild / aggressive) via YAML config.
+* Evaluate single-agent SAC with and without domain randomization — measure robustness.
+* Apply domain randomization to multi-agent training.
+
+### Milestone 9: Evaluation & Visualization (Phase 2)
+
+Comprehensive evaluation and demo generation for the multi-agent + DR work.
+
+Acceptance criteria:
+
+* Multi-agent demo GIFs/videos showing pursuit-evasion and cooperative scenarios.
+* Comparative plots: with/without domain randomization.
+* Cross-evaluation: policies trained under DR tested on unseen randomization levels.
+* Updated README with Phase 2 results, new architecture diagrams, and demos.
+* Updated experiment notes with all run logs.
+
+### Milestone 10: Documentation (Phase 2)
+
+Prepare Phase 2 for GitHub and CV.
+
+Acceptance criteria:
+
+* README extended with multi-agent environment design, MARL approach, DR methodology.
+* New demo GIFs showing multi-agent scenarios.
+* Results tables for MARL experiments.
+* Updated project structure reflecting new files.
+* Clean commit history with meaningful messages.
+
+## Future Work (Phase 3+)
+
+Directions to explore after Phase 2:
+
+* AirSim / 3D simulator integration.
+* Sim2Real transfer with real drone hardware.
+* Jetson deployment for edge inference demonstration.
+* Safety constraints (constrained RL, action shielding).
+* Communication-based MARL (agents sharing observations).
+* Heterogeneous agents (different speeds, sensor ranges).
+
+## Development Principles
+
+* Keep the first version simple.
+* Prefer a finished project over an over-engineered project.
+* Do not start with complex simulators.
+* Do not add multi-agent RL before the single-agent version is complete. ✅ Single-agent complete.
+* Do not add too many features before PPO works. ✅ PPO + SAC both work.
+* Every major decision should be documented.
+* Code should be readable and portfolio-quality.
+* The final project should be understandable to a recruiter or engineering manager reviewing my GitHub.
+* Do not start Phase 3 before Phase 2 multi-agent + DR is complete and documented.
 
 ## CV Bullet After Completion
 
-After the project is completed, the following bullet can be added to my CV:
+After Phase 2 is completed, the following bullet can be added to my CV:
 
-Developed a reinforcement learning simulation pipeline using Gymnasium and Stable-Baselines3, training PPO/SAC agents for autonomous UAV-like navigation with reward shaping, randomized scenarios, and evaluation metrics such as success rate, collision rate, and average episode reward.
+Designed and trained single-agent and multi-agent reinforcement learning systems for autonomous UAV navigation using Gymnasium, PettingZoo, and Stable-Baselines3. Achieved 97% success rate with SAC on obstacle-rich environments, extended to multi-agent pursuit-evasion and cooperative scenarios with domain randomization for transfer robustness.
 
 ## Final Expected Outcome
 
-A clean GitHub project that demonstrates practical reinforcement learning knowledge through a custom UAV-like navigation simulation, trained RL agents, evaluation metrics, visual demos, and clear technical documentation.
+A portfolio-grade GitHub project demonstrating end-to-end reinforcement learning: custom environments (single & multi-agent), algorithm comparison (PPO vs SAC), multi-agent coordination (pursuit-evasion, cooperation), domain randomization for robustness, and clear technical documentation with visual demos.
