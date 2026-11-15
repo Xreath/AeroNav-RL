@@ -1,0 +1,57 @@
+# SAC + Domain Randomization (mild level)
+# Same SAC hyperparameters as the champion single-agent run,
+# wrapped with mild sensor noise and physics perturbation.
+
+env:
+  id: "UAVNavigation-v0"
+  world_size: 100.0
+  max_steps: 500
+  num_lidar_rays: 12
+  max_lidar_dist: 30.0
+  agent_radius: 1.5
+  target_radius: 2.0
+  max_speed: 5.0
+  max_accel: 2.0
+  dt: 0.1
+  drag: 0.1
+  num_obstacles: 5
+  obstacle_min_radius: 3.0
+  obstacle_max_radius: 8.0
+  progress_reward_scale: 4.0
+  proximity_penalty_scale: 0.5
+  proximity_threshold: 5.0
+  step_penalty: 0.1
+
+algo:
+  name: "SAC"
+  policy: "MlpPolicy"
+  policy_kwargs:
+    net_arch: [256, 256]
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 10000
+  batch_size: 256
+  tau: 0.005
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 1
+  ent_coef: "auto"
+  verbose: 1
+
+training:
+  total_timesteps: 1500000
+  save_freq: 500000
+  eval_freq: 25000
+  n_eval_episodes: 20
+  seed: 42
+  model_dir: "models_sac_dr_mild"
+  log_dir: "tb_logs"
+  curriculum:
+    0: 0
+    100000: 2
+    250000: 3
+    450000: 4
+    700000: 5
+
+domain_randomization:
+  level: "mild"

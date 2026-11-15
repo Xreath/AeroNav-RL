@@ -13,6 +13,8 @@ def main():
     parser.add_argument("--config", type=str, default="configs/ppo_config.yaml", help="Path to config file")
     parser.add_argument("--episodes", type=int, default=100, help="Number of episodes to evaluate")
     parser.add_argument("--algo", type=str, default="PPO", help="Algorithm the model was trained with (PPO, RecurrentPPO)")
+    parser.add_argument("--dr-level", type=str, default=None, choices=["none", "mild", "aggressive"],
+                        help="Apply domain randomization during evaluation (cross-eval)")
     args = parser.parse_args()
 
     # Load Config
@@ -24,6 +26,12 @@ def main():
 
     # Initialize Environment
     env = gym.make(env_config["id"], **env_kwargs)
+
+    # Optional DR wrapper for cross-evaluation
+    if args.dr_level and args.dr_level != "none":
+        from domain_randomization import DomainRandomizationWrapper
+        env = DomainRandomizationWrapper(env, level=args.dr_level)
+        print(f"Domain randomization (eval): level={args.dr_level}")
 
     # Load Model
     print(f"Loading model from {args.model}")

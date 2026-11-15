@@ -35,6 +35,15 @@ def main():
     # Pass custom environment kwargs using gym.make
     env_kwargs = {k: v for k, v in env_config.items() if k != "id"}
     env = gym.make(env_config["id"], **env_kwargs)
+
+    # Optional domain randomization wrapper (train env only; eval stays clean
+    # so the evaluation curve measures true task performance)
+    if "domain_randomization" in config:
+        from domain_randomization import DomainRandomizationWrapper
+        dr_level = config["domain_randomization"]["level"]
+        env = DomainRandomizationWrapper(env, level=dr_level, seed=train_config.get("seed"))
+        print(f"Domain randomization: level={dr_level}")
+
     env = Monitor(env) # Monitor is required to log episode rewards and lengths
 
     # Evaluation Environment
