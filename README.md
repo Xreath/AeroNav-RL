@@ -1,5 +1,7 @@
 # AeroNav-RL
 
+[![CI](https://github.com/Xreath/AeroNav-RL/actions/workflows/ci.yml/badge.svg)](https://github.com/Xreath/AeroNav-RL/actions/workflows/ci.yml)
+
 **Reinforcement learning for 2D UAV-like autonomous navigation** — a custom Gymnasium environment where a point-mass agent with simulated LiDAR learns to reach a target while avoiding obstacles, trained with PPO and SAC (Stable-Baselines3). **Final result: 97% success / 3% collision** (SAC, 100-episode eval), beating the literature-derived target of ≥ 90%.
 
 ![Trained agent navigating to the target](results/demos/demo.gif)
