@@ -14,7 +14,16 @@ Building on the completed single-agent foundation. Two parallel tracks:
 1. **Multi-Agent RL**: PettingZoo-based pursuit-evasion / cooperative navigation environment.
 2. **Domain Randomization**: Sensor noise, physics perturbation, obstacle variability for transfer robustness.
 
-Status: Code + tests done (DR wrapper `domain_randomization.py`, PettingZoo `envs/pursuit_evasion_env.py`, `train_multiagent.py` / `evaluate_multiagent.py` / `render_multiagent_demo.py`; 39/39 tests pass). Only 1000-step smoke runs so far — full training, cross-eval, demos and README results still pending.
+Status: Code + tests done (DR wrapper `domain_randomization.py`, PettingZoo `envs/pursuit_evasion_env.py`, `train_multiagent.py` / `evaluate_multiagent.py` / `render_multiagent_demo.py`; 39/39 tests pass). First full run done: `configs/sac_dr_mild_config.yaml` → `models_sac_dr_mild/` (1.5M steps). 100-ep cross-eval (single seed): champion SAC 100/98/94% success on none/mild/aggressive DR; SAC+DR-mild 100/98/100%. Current DR levels barely stress the champion → add a harsher unseen eval level and multi-seed / 300+ episode evals before claiming robustness. Remaining: aggressive-DR run, multi-agent training (independent vs shared), cooperative mode, demos, README Phase 2 results. **Scope: full Milestones 6–10, quality over speed — do not cut scope.**
+
+### Working mode for Phase 2
+
+This repo is one module of a larger personal learning program; program-level rules live in the parent folder's `CLAUDE.md` (after the folder move). Key rules that apply here:
+* **Understanding over output.** Before each significant step, explain what and why, then do it. Go one topic at a time and wait for feedback.
+* **Long training runs go to Google Colab** (checkpoints to Google Drive, resumable). Do not start heavy local jobs without asking.
+* **Learning artifacts required before Phase 2 counts as done:** `docs/decisions.md` (each major choice + at least two alternatives + why), `docs/explain.md` (2-minute explanation, system diagram, likely interview questions with answers), a predict-then-break log (prediction written before each ablation, then the real result).
+* README states plainly that the code was written with AI assistance.
+* Python env: `uv venv && uv pip install -r requirements.txt`; run tests with `.venv/bin/python -m pytest tests/ -q`.
 
 ## Commands (intended interface)
 
