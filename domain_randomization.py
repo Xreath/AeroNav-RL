@@ -12,7 +12,6 @@ from typing import Any, Dict, Optional, Tuple
 import gymnasium as gym
 import numpy as np
 
-
 # ---------- Configuration per level ---------- #
 
 DR_CONFIGS = {

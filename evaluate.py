@@ -1,11 +1,12 @@
 import argparse
-import yaml
-import numpy as np
 
 import gymnasium as gym
+import numpy as np
+import yaml
 
-import envs
+import envs  # noqa: F401  (registers the Gymnasium env)
 from algos import resolve_algo
+
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate PPO Agent for AeroNav-RL")

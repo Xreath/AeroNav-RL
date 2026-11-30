@@ -1,13 +1,14 @@
 import argparse
 import os
-import yaml
-import imageio
-import numpy as np
 
 import gymnasium as gym
+import imageio
+import numpy as np
+import yaml
 
-import envs
+import envs  # noqa: F401  (registers the Gymnasium env)
 from algos import resolve_algo
+
 
 def main():
     parser = argparse.ArgumentParser(description="Render Demo of PPO Agent for AeroNav-RL")

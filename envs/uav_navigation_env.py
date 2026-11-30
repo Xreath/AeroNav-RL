@@ -1,9 +1,9 @@
 import math
-from typing import Dict, List, Optional, Tuple, Any
+from typing import Any, Dict, List, Optional, Tuple
 
 import gymnasium as gym
-from gymnasium import spaces
 import numpy as np
+from gymnasium import spaces
 
 
 class UAVNavigationEnv(gym.Env):
@@ -302,8 +302,8 @@ class UAVNavigationEnv(gym.Env):
             return None
 
 
-        import matplotlib.pyplot as plt
         import matplotlib.patches as patches
+        import matplotlib.pyplot as plt
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         
         if not hasattr(self, "fig"):

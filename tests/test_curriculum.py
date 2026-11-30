@@ -1,6 +1,5 @@
 """Tests for the obstacle-count curriculum used during PPO training."""
 
-import numpy as np
 
 from envs.uav_navigation_env import UAVNavigationEnv
 
@@ -21,6 +20,7 @@ def test_curriculum_callback_applies_schedule():
     """A short PPO run with a curriculum ends at the last stage's
     obstacle count, and the env regenerates obstacles accordingly."""
     from stable_baselines3 import PPO
+
     from curriculum import CurriculumCallback
 
     env = UAVNavigationEnv(num_obstacles=5)

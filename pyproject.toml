@@ -1,0 +1,44 @@
+[project]
+name = "aeronav-rl"
+version = "0.1.0"
+description = "LiDAR-based UAV-like navigation with reinforcement learning (Gymnasium + Stable-Baselines3)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "gymnasium>=1.0",
+    "stable-baselines3>=2.4",
+    "sb3-contrib>=2.4",
+    "torch>=2.4",
+    "numpy>=2.0",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "imageio>=2.30",
+    "imageio-ffmpeg>=0.4.8",
+    "tensorboard>=2.14",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+# CI runs on Linux without a GPU: pull the CPU-only torch wheel there instead of the multi-GB CUDA build.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["CLAUDE.md"]
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

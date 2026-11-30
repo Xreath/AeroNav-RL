@@ -46,30 +46,30 @@ The dense progress term guides early exploration; the proximity term teaches cle
 ## Installation
 
 ```bash
-uv venv && source .venv/bin/activate   # Python 3.10+
-uv pip install -r requirements.txt
+uv sync            # creates .venv from uv.lock (Python 3.11+)
+uv run pytest      # 24 tests
 ```
 
 ## Usage
 
 ```bash
 # Train SAC — the winning algorithm (1.5M steps, checkpoints -> models_sac/)
-python train.py --config configs/sac_config.yaml
+uv run python train.py --config configs/sac_config.yaml
 
 # Train PPO (8M steps, checkpoints -> models/)
-python train.py --config configs/ppo_config.yaml
+uv run python train.py --config configs/ppo_config.yaml
 
 # Evaluate a trained model
-python evaluate.py --model models_sac/sac_aeronav_final.zip --config configs/sac_config.yaml --algo SAC --episodes 100
+uv run python evaluate.py --model models_sac/sac_aeronav_final.zip --config configs/sac_config.yaml --algo SAC --episodes 100
 
 # Render a demo episode to GIF/MP4
-python render_demo.py --model models_sac/sac_aeronav_final.zip --algo SAC --seed 2 --output results/demos/demo.gif
+uv run python render_demo.py --model models_sac/sac_aeronav_final.zip --algo SAC --seed 2 --output results/demos/demo.gif
 
 # Run environment tests (from repo root)
-python -m pytest tests/
+uv run pytest
 
 # Training curves
-tensorboard --logdir tb_logs
+uv run tensorboard --logdir tb_logs
 ```
 
 ## Training Setup

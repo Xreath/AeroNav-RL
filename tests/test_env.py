@@ -3,6 +3,7 @@ Unit / Sanity test for UAVNavigationEnv (Milestone 1 acceptance criteria)
 """
 
 import numpy as np
+
 from envs.uav_navigation_env import UAVNavigationEnv
 
 

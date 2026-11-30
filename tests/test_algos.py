@@ -7,9 +7,10 @@ from envs.uav_navigation_env import UAVNavigationEnv
 
 
 def test_resolve_algo_returns_classes():
-    from algos import resolve_algo
-    from stable_baselines3 import PPO, SAC
     from sb3_contrib import RecurrentPPO
+    from stable_baselines3 import PPO, SAC
+
+    from algos import resolve_algo
 
     assert resolve_algo("PPO") is PPO
     assert resolve_algo("ppo") is PPO

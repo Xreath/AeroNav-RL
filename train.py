@@ -1,14 +1,15 @@
-import os
 import argparse
-import yaml
+import os
 
 import gymnasium as gym
+import yaml
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
 from stable_baselines3.common.monitor import Monitor
 
-import envs  # Ensure environment is registered
+import envs  # noqa: F401  (registers the Gymnasium env)
 from algos import resolve_algo
 from curriculum import CurriculumCallback
+
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO Agent for AeroNav-RL")

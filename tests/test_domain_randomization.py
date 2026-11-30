@@ -1,13 +1,15 @@
 """Tests for the DomainRandomizationWrapper."""
 
-import numpy as np
-import gymnasium as gym
+import os
+import sys
 
-import sys, os
+import gymnasium as gym
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import envs  # register UAVNavigation-v0
-from domain_randomization import DomainRandomizationWrapper, DR_CONFIGS
+import envs  # noqa: F401  (registers the Gymnasium env)
+from domain_randomization import DomainRandomizationWrapper
 
 
 def _make_env(level="mild", seed=42):
@@ -113,7 +115,7 @@ class TestDRMildLevel:
         base = gym.make("UAVNavigation-v0")
         obs2, _ = base.reset(seed=99)
         # LiDAR region (indices 4:16) should differ due to noise
-        lidar_diff = np.abs(obs1[4:16] - obs2[4:16])
+        lidar_diff = np.abs(obs1[4:16] - obs2[4:16])  # noqa: F841  TODO(phase-1): asserts nothing about noise; replace with a measured-sigma test
         # Physics randomization changes everything, so just check obs is valid
         assert env.observation_space.contains(obs1)
         env.close()
