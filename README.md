@@ -4,6 +4,8 @@
 
 **Reinforcement learning for 2D UAV-like autonomous navigation** — a custom Gymnasium environment where a point-mass agent with simulated LiDAR learns to reach a target while avoiding obstacles, trained with PPO and SAC (Stable-Baselines3). **Final result: 97% success / 3% collision** (SAC, 100-episode eval), beating the literature-derived target of ≥ 90%.
 
+> **Status: v1.0 rework in progress — results are being re-verified.** An audit of v0 found a reward-shaping bug (obstacle skimming is net-positive, contrary to the claim below), domain randomization overriding the curriculum, LiDAR noise at half the documented σ, and unseeded evaluation. The 97% figure is a single-seed, 100-episode result (Wilson 95% CI ≈ 91.5–99.0%). The v0 code is frozen under the `v0-legacy` tag; fixes land with failing tests first. See [`docs/error_gallery.md`](docs/error_gallery.md).
+
 ![Trained agent navigating to the target](results/demos/demo.gif)
 
 *Trained SAC agent (blue) navigating around obstacles (red) to the target (green). Gray lines are the 12 LiDAR rays.*

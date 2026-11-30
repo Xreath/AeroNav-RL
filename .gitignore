@@ -24,3 +24,7 @@ results/demos/*
 !results/demos/demo.gif
 logs/
 tb_logs/
+
+# Local-only notes and extra model runs
+CLAUDE.md
+models_sac_dr_*/
