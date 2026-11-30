@@ -124,7 +124,8 @@ What broke the ceiling was **switching to SAC**: 97% success in 1.5M steps — a
 - Safety layer / action shielding (clip actions that steer into near obstacles) — the literature's lever for pushing the remaining 3% collisions toward zero.
 - Multi-seed runs for statistically rigorous PPO vs. SAC curves.
 - Sensor noise and domain randomization for robustness.
-- Longer term: AirSim integration, multi-agent scenarios, Jetson inference demo.
+- Longer term: AirSim integration, Jetson inference demo.
+- An experimental multi-agent pursuit-evasion environment (PettingZoo) is archived on the `experimental/pursuit-evasion` branch; it is unfinished and not part of v1.0.
 
 ## Project Structure
 
